@@ -26,7 +26,7 @@ base_myu_m,base_myu_o = get_rates()  # mol/(m^3 * s)
 print(base_myu_m)
 print(base_myu_m)
 
-Volume_L = 7.0  * 1e-6# Volume of the Experimental Setup
+Volume_L =7.0  * 1e-6# Volume of the Experimental Setup
 
 # we multiply the baserates by 60 to convert into minutes
 # we scale them by the amount of volume since in the simulation the should represent the effect on the concentration 
@@ -34,7 +34,7 @@ Volume_L = 7.0  * 1e-6# Volume of the Experimental Setup
 #myu_m = base_myu_m*60 / Volume_ml *1e-3
 myu_m = base_myu_m * (X[0] / Volume_L) * 60
 myu_o = base_myu_o * (X[0] / Volume_L) * 60
-myu_w = 20*myu_m
+myu_w = 26*myu_m
 
 #K konstants
 Km_m_norm = 0.3
@@ -60,8 +60,8 @@ def inhibition(w, Ki=0.2):
 for t in range(1, steps):
     # STEP A: Normalization (0.0 to 1.0 scale)
 
-    M_ratio = M[t-1] / (Km_m_norm+ M[t-1])       #Michealis- Menten Curve
-    OXY_ratio = OXY[t-1] / (Km_o_norm+OXY[t-1])
+    M_ratio = M[t-1] / (Km_m_bio+ M[t-1])       #Michealis- Menten Curve
+    OXY_ratio = OXY[t-1] / (Km_o_bio+OXY[t-1])
     #aerobic = M_ratio * OXY_ratio * (1-inhibition(W[t-1])) * (1-ATP_p[t-1]/(0.2+ATP_p[t-1]))
     aerobic = M_ratio * OXY_ratio * (1-inhibition(W[t-1])) * (1-inhibition(ATP_p[t-1]))
 
