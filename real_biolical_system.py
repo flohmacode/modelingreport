@@ -36,6 +36,7 @@ myu_m = base_myu_m * (X[0] / Volume_L) * 60
 myu_o = base_myu_o * (X[0] / Volume_L) * 60
 myu_w = 26*myu_m
 
+print('myu_o',myu_o)
 #K konstants
 Km_m_norm = 0.3
 Km_o_norm = 0.2
@@ -117,7 +118,7 @@ axs[1, 0].set_ylabel("Relative Level")
 axs[1, 0].set_xlabel("Time (min)")
 axs[1, 0].set_title("Nutrient Availability")
 axs[1, 0].grid(True)
-axs[1, 0].set_ylim(18,20)
+axs[1, 0].set_ylim(0,20)
 
 # 4. Waste Plot
 axs[1, 1].plot(time_axis, W, color="red", linestyle='--', label="Waste")
