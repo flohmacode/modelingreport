@@ -96,9 +96,7 @@ def run_bayes_simulation(steps,dt,Volume_L):
 
     return ATP_p,M,OXY,W
 
-
 def plot_sim_results(ATP_p,M,OXY,W):
-
 
     datapoints =np.load('./processed_data/beta_atp.npy')
     normed_datapoints = datapoints/datapoints[0]

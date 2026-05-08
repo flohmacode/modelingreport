@@ -57,7 +57,6 @@ def inhibition(w, Ki=0.2):
 # Ki is the concentration where inhibition is 50%
 # n is the "steepness" (2 or 3 is usually realistic)
 
-
 for t in range(1, steps):
     # STEP A: Normalization (0.0 to 1.0 scale)
 

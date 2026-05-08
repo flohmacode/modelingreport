@@ -1,86 +1,198 @@
 import numpy as np
-from scipy.stats import qmc
-from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import RBF, ConstantKernel as C
-import gp1run_sim as gp1run_sim
-
-# 1. Define Parameter Bounds (Min/Max based on your distributions)
-# These represent the 13 parameters in your simulation
-param_bounds = np.array([
-    [5.0, 20.0],       # medium (mM)
-    [0.18, 0.24],      # oxygen (mM)
-    [2e-8, 4.5e-8],    # organoid_volume (m^3)
-    [3e11, 6e11],      # celldensity (cells/m^3)
-    [1e-16, 3e-16],    # myu_glucose
-    [5e-16, 1e-15],    # myu_oxygen
-    [10.0, 40.0],      # myu_waste
-    [0.2, 0.4],        # k_m_m
-    [0.1, 0.3],        # k_m_o
-    [0.1, 0.3],        # k_m_i
-    [0.1, 1.0],        # aerobic_yield
-    [0.04, 0.1],       # myu_fixed_costs
-    [0.04, 0.1]        # myu_activity_costs
-])
-
-# 2. Generate Design Points using Latin Hypercube Sampling (LHS)
-# The paper notes LHS is significantly more efficient than Monte Carlo [cite: 469]
-n_samples = 250 
-sampler = qmc.LatinHypercube(d=len(param_bounds))
-sample = sampler.random(n=n_samples)
-# Scale samples to the actual parameter ranges
-X_train = qmc.scale(sample, param_bounds[:, 0], param_bounds[:, 1])
-
-# 3. Run the Simulation for each Design Point
-# We'll target the final ATP level as our single output for this example
-def run_simulation_for_gp(params):
-    # This maps the flat array back to your run_bayes_simulation inputs
-    # You would modify run_bayes_simulation to accept these params directly
-    # For now, we simulate a mock output to demonstrate the GP
-    # In practice: A, M, O, W = run_bayes_simulation_with_params(params)
-    # return A[-1] # Return final ATP level
-    #parameters simulation
-    dt = 1 #min
-    total_time =700#min
-    steps = int(total_time/dt)
-
-    Volume = 7.0  * 1e-6
-
-    A, M, O, W = gp1run_sim.run_bayes_simulation(steps,dt,Volume,params)
-    return A
-
-y_train = np.array([run_simulation_for_gp(p) for p in X_train])
-
-# 4. Train the Gaussian Process Emulator
-# The GP is defined by a mean and a covariance function (kernel) [cite: 526]
-# We use an RBF kernel (Squared Exponential) as common in the paper [cite: 569]
-kernel = C(1.0, (1e-3, 1e3)) * RBF(length_scale=1.0, length_scale_bounds=(1e-2, 1e2))
-gp = GaussianProcessRegressor(kernel=kernel, n_restarts_optimizer=10)
-
-# Fit the GP to the simulation data
-gp.fit(X_train, y_train)
-
-# 1. Pick a random parameter set (within your bounds)
-test_params = qmc.scale(sampler.random(n=1), param_bounds[:, 0], param_bounds[:, 1])[0]
-
-# 2. Run the actual slow ODE simulation
-true_atp = run_simulation_for_gp(test_params)
-
-# 3. Ask the GP Emulator to predict it
-# Note: we use [0] because predict returns a list of predictions
-gp_pred, gp_sigma = gp.predict(test_params.reshape(1, -1), return_std=True)
-
-# 4. Plot them together
 import matplotlib.pyplot as plt
+import src.connection_to_bio as ctb
+import src.helper as helper
 
-plt.figure(figsize=(10, 4))
-plt.plot(true_atp, label="Real ODE Simulation", color="black", linewidth=2)
-plt.plot(gp_pred[0], label="GP Emulator Prediction", color="blue", linestyle="--")
-# Plot the uncertainty (the 95% confidence interval)
-plt.fill_between(range(len(gp_pred[0])), 
-                 gp_pred[0] - 1.96*gp_sigma[0], 
-                 gp_pred[0] + 1.96*gp_sigma[0], 
-                 color='blue', alpha=0.2, label="GP Uncertainty")
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import RBF, WhiteKernel,ExpSineSquared,Matern
 
-plt.title("Emulator Validation: ODE vs. Surrogate")
-plt.legend()
+from statsmodels.graphics.tsaplots import plot_acf,plot_pacf
+
+dt = 1 #min
+total_time =500#min
+steps = int(total_time/dt)
+Volume = 7.0  * 1e-6
+startpoint = 60
+endpoint = 320
+
+num_target_samples = 100
+accepted_samples = []
+
+name = 'leupold_feb'
+
+time_exp,normed_datapoints = helper.get_real_data(name)
+
+time_sim_1d = np.arange(steps)
+
+atp_real_interp = np.interp(time_sim_1d,time_exp,normed_datapoints)
+
+best_params = {'M_0': np.float64(15.534638823486542),
+                'OXY_0': np.float64(0.1985203641332915),
+                'ORGANOID_VOLUME': np.float64(3.252366903828677e-07),
+                'CELLDENSITY': np.float64(438345313740.99896), 
+                'myu_glucose': np.float64(2.4237709911629483e-16), 
+                'myu_oxygen': np.float64(8.119385119778256e-16),
+                'myu_waste': np.float64(28.467431983389147), 
+                'k_m_m': np.float64(0.3069445338259177), 
+                'k_m_o': np.float64(0.1765438325247845),
+                'k_m_i': np.float64(0.18028850731567841), 
+                'yield_aerobic': np.float64(0.8726826090322446), 
+                'myu_fixed_costs': np.float64(0.07741111041391562),
+                'myu_activity_costs': np.float64(0.07462100532180334)} 
+
+best_params1 = {'M_0': 20,
+                'OXY_0': 0.21, 
+                'ORGANOID_VOLUME': 2.5446900494077325e-07, 
+                'CELLDENSITY': 482000000000.0, 
+                'myu_glucose': 2e-16, 'myu_oxygen': np.float64(5.334646907266611e-16), 
+                'myu_waste': np.float64(18.71606948946441),
+                'k_m_m': 0.2, 'k_m_o': 0.2, 'k_m_i': np.float64(0.192223435593437), 
+                'yield_aerobic': np.float64(0.7817184235760772), 
+                'myu_fixed_costs': np.float64(0.09639579163340185), 
+                'myu_activity_costs': np.float64(0.07382432132004152)}
+
+# 1. Run your mechanistic model with best-fit params
+atp_model,M,OXY,W,params = ctb.run_organoid_gp_red_param(steps, dt, Volume, best_params1)
+# Train GP discrepancy only at experimental observation points
+time_exp_col = time_exp.reshape(-1, 1)
+print(time_exp_col.shape)
+
+# Residuals at actual data points (not interpolated)
+atp_model_at_obs = np.interp(time_exp, time_sim_1d, atp_model)
+residuals_at_obs = normed_datapoints - atp_model_at_obs
+
+
+#kernel = RBF(length_scale_bounds=(1, 100)) + WhiteKernel() #+ExpSineSquared()
+
+kernel = Matern(length_scale=50, length_scale_bounds=(10, 300), nu=1.5) \
+       + WhiteKernel(noise_level=0.005)
+gp = GaussianProcessRegressor(kernel=kernel, normalize_y=True)
+gp.fit(time_exp_col, residuals_at_obs)
+
+
+time_sim = time_sim_1d[:,None]
+print(time_sim.shape)
+mean, std = gp.predict(time_sim,return_std=True)
+
+plt.figure()
+plt.plot(residuals_at_obs)
+plt.title('Residual')
 plt.show()
+plt.close()
+
+
+# plt.plot(mean)
+plt.figure()
+plt.plot(atp_model,color= 'red')
+plt.scatter(time_exp,normed_datapoints)
+plt.plot(time_sim.squeeze(),atp_model+mean)
+
+
+plt.fill_between(time_sim.squeeze(),atp_model + mean + std,atp_model + mean - std,color= 'lightblue',alpha =0.5)
+plt.show()
+# plt.close()
+
+
+
+#VALIDATION
+
+#plot acf, pacf
+
+# plt.figure()
+# plot_acf(residuals_at_obs)
+# plt.show()
+# plot_pacf(residuals_at_obs)
+# plt.show()
+
+
+from sklearn.model_selection import LeaveOneOut
+loo = LeaveOneOut()
+
+pred_means = []
+pred_std = []
+true_values = []
+
+
+for train_idx,test_idx in loo.split(time_exp_col):
+    X_train, X_test = time_exp_col[train_idx], time_exp_col[test_idx]
+    y_train, y_test = residuals_at_obs[train_idx], residuals_at_obs[test_idx]
+
+    gp.fit(X_train,y_train)
+    mean,std= gp.predict(X_test,return_std=True)
+
+    pred_means.append(mean)
+    pred_std.append(std)
+    true_values.append(y_test)
+
+
+pred_means = np.array(pred_means)
+pred_std = np.array(pred_std)
+true_values = np.array(true_values)
+
+# RMSE
+rmse = np.sqrt(np.mean((pred_means - true_values)**2))
+
+# Coverage: did true value fall within 95% interval?
+within = np.abs(true_values - pred_means) < 1.96 * pred_std
+coverage = np.mean(within)
+print(f"RMSE: {rmse:.4f}")
+print(f"Coverage: {coverage*100:.1f}%")
+
+# Hyperparameter
+
+print(gp.kernel_)
+
+
+
+###Validation on Second experiment
+
+print('--------------------------------------')
+
+
+name = 'jojo_april'
+
+time_exp_jojo,normed_datapoints_jojo = helper.get_real_data(name)
+
+
+jojo_best_param = {'M_0': 20, 
+                     'OXY_0': 0.21, 
+                     'ORGANOID_VOLUME': 2.5446900494077325e-07, 
+                     'CELLDENSITY': 482000000000.0, 
+                     'myu_glucose': 2e-16,
+                     'myu_oxygen': np.float64(8.551814081969193e-16),
+                     'myu_waste': np.float64(4.953849454424212), 
+                     'k_m_m': 0.2, 'k_m_o': 0.2, 'k_m_i': np.float64(0.18080728982975705),
+                     'yield_aerobic': np.float64(0.457824547380252), 
+                     'myu_fixed_costs': np.float64(0.05565625181479293), 
+                     'myu_activity_costs': np.float64(0.06882405336439258)}
+
+
+
+# 1. Run your mechanistic model with best-fit params
+atp_model_jojo,M,OXY,W,params = ctb.run_organoid_gp_red_param(steps, dt, Volume, jojo_best_param)
+# Train GP discrepancy only at experimental observation points
+time_exp_col = time_exp_jojo.reshape(-1, 1)
+print(time_exp_col.shape)
+
+# Residuals at actual data points (not interpolated)
+atp_model_at_obs = np.interp(time_exp_jojo, time_sim_1d, atp_model_jojo)
+residuals_at_obs = normed_datapoints_jojo - atp_model_at_obs
+
+mean, std = gp.predict(time_sim,return_std=True)
+
+plt.figure()
+plt.plot(residuals_at_obs)
+plt.title('Residual')
+plt.show()
+plt.close()
+
+# plt.plot(mean)
+plt.figure()
+plt.plot(atp_model_jojo,color= 'red')
+plt.scatter(time_exp_jojo,normed_datapoints_jojo)
+plt.plot(time_sim.squeeze(),atp_model_jojo+mean)
+
+plt.fill_between(time_sim.squeeze(),atp_model_jojo + mean + std,atp_model_jojo + mean - std,color= 'lightblue',alpha =0.5)
+plt.show()
+# plt.close()
+
