@@ -28,6 +28,8 @@ problem = {
                 [0.04, 0.1]]        # myu_activity_costs
 }
 
+
+
 # problem1 = {
 #     'num_vars': 13,
 #     'names': ['M_0', 'OXY_0', 'ORGANOID_VOLUME',
@@ -68,12 +70,12 @@ results = [ctb.simulation_sensitivity_organoids(steps, dt, Volume, p) for p in p
 
 outputs_ATP = np.array([r[0].mean() for r in results])  # ATP_p last value, all param sets
 outputs_M   = np.array([r[1][2] for r in results])  # M last value, all param sets
-outputs_O  = np.array([r[2][2] for r in results])  # Oxy last value, all param sets
+outputs_O  = np.array([r[2].mean() for r in results])  # Oxy last value, all param sets
 outputs_W  = np.array([r[3][2] for r in results])  # Oxy last value, all param sets
 #outputs4 = results[3][-1] 
 
 # Analyze
-Si = sobol.analyze(problem, outputs_ATP)
+Si = sobol.analyze(problem, outputs_O)
 print(Si['S1'])   # first-order indices
 print(Si['ST'])   # total-order indices
 

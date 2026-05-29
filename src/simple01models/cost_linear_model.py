@@ -73,9 +73,6 @@ def run_simulation(scenario):
 
     return M,W,OXY,ATP_p
 
-
-
-
 datapoints =np.load('./processed_data/beta_atp.npy')
 normed_datapoints = datapoints/datapoints[0]
 
@@ -109,7 +106,6 @@ print(len(time_axis))
 # ax2.legend()
 
 # plt.show()
-
 
 M2, W2, O2, A2 = run_simulation("wasteinhibited")
 plt.figure(figsize=(8,6))

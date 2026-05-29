@@ -55,8 +55,8 @@ def inhibition(w, Ki=0.2):
 # Ki is the concentration where inhibition is 50%
 # n is the "steepness" (2 or 3 is usually realistic)
 Q10 = 2.5             # Metabolic rate increases 2.5x per 10C rise
-T_ref = 37
-current_temp = 25
+T_ref = 35
+current_temp = 23
 q10_multiplier = Q10 ** ((current_temp - T_ref) / 10)
 
 for t in range(1, steps):
@@ -82,11 +82,17 @@ for t in range(1, steps):
     OXY[t] = max(0,OXY[t-1]+ dOxy*dt)
 
 
-datapoints =np.load('./processed_data/beta_atp.npy')
-normed_datapoints = datapoints/datapoints[0]
 
-timeaxis_exp = np.load('./processed_data/time_axis.npy')
-print(len(normed_datapoints))
+import src.helper  as helper
+
+time_axis,normed_datapoints = helper.get_real_data('jojo_april')
+
+
+# datapoints =np.load('./processed_data/beta_atp.npy')
+# normed_datapoints = datapoints/datapoints[0]
+
+# timeaxis_exp = np.load('./processed_data/time_axis.npy')
+# print(len(normed_datapoints))
 
 time_exp = 60 + np.arange(len(normed_datapoints)) * 8
 

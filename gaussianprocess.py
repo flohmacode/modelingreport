@@ -51,6 +51,9 @@ best_params1 = {'M_0': 20,
                 'myu_fixed_costs': np.float64(0.09639579163340185), 
                 'myu_activity_costs': np.float64(0.07382432132004152)}
 
+
+
+
 # 1. Run your mechanistic model with best-fit params
 atp_model,M,OXY,W,params = ctb.run_organoid_gp_red_param(steps, dt, Volume, best_params1)
 # Train GP discrepancy only at experimental observation points
@@ -61,13 +64,20 @@ print(time_exp_col.shape)
 atp_model_at_obs = np.interp(time_exp, time_sim_1d, atp_model)
 residuals_at_obs = normed_datapoints - atp_model_at_obs
 
+scale = 0.5
+normed_datapoints_fx = normed_datapoints + (np.arange(len(residuals_at_obs))/len(residuals_at_obs))*scale
 
-#kernel = RBF(length_scale_bounds=(1, 100)) + WhiteKernel() #+ExpSineSquared()
+residuals_fx = residuals_at_obs + (np.arange(len(residuals_at_obs))/len(residuals_at_obs))*scale
 
-kernel = Matern(length_scale=50, length_scale_bounds=(10, 300), nu=1.5) \
-       + WhiteKernel(noise_level=0.005)
+#TRAINING GP
+
+kernel = RBF(length_scale_bounds=(10, 20)) + WhiteKernel(noise_level= np.std(normed_datapoints)) #+ExpSineSquared()
+
+# kernel = Matern(length_scale=50, length_scale_bounds=(10, 300), nu=1.5) \
+#        + WhiteKernel(noise_level=0.005)
 gp = GaussianProcessRegressor(kernel=kernel, normalize_y=True)
 gp.fit(time_exp_col, residuals_at_obs)
+#gp.fit(time_exp_col, residuals_fx)
 
 
 time_sim = time_sim_1d[:,None]
@@ -75,7 +85,8 @@ print(time_sim.shape)
 mean, std = gp.predict(time_sim,return_std=True)
 
 plt.figure()
-plt.plot(residuals_at_obs)
+plt.title('GP Trained on residual')
+plt.plot(residuals_fx)
 plt.title('Residual')
 plt.show()
 plt.close()
@@ -83,14 +94,16 @@ plt.close()
 
 # plt.plot(mean)
 plt.figure()
+plt.title('GP trained on normal Made-up-drugeffect residual')
 plt.plot(atp_model,color= 'red')
-plt.scatter(time_exp,normed_datapoints)
+plt.scatter(time_exp,normed_datapoints,label = 'real datapoints')
+plt.scatter(time_exp,normed_datapoints_fx,label= 'hypothetical effects')
 plt.plot(time_sim.squeeze(),atp_model+mean)
-
-
 plt.fill_between(time_sim.squeeze(),atp_model + mean + std,atp_model + mean - std,color= 'lightblue',alpha =0.5)
+plt.legend()
 plt.show()
-# plt.close()
+plt.ylim(0)
+plt.close()
 
 
 
@@ -144,55 +157,55 @@ print(gp.kernel_)
 
 
 
-###Validation on Second experiment
+# ###Validation on Second experiment
 
-print('--------------------------------------')
-
-
-name = 'jojo_april'
-
-time_exp_jojo,normed_datapoints_jojo = helper.get_real_data(name)
+# print('--------------------------------------')
 
 
-jojo_best_param = {'M_0': 20, 
-                     'OXY_0': 0.21, 
-                     'ORGANOID_VOLUME': 2.5446900494077325e-07, 
-                     'CELLDENSITY': 482000000000.0, 
-                     'myu_glucose': 2e-16,
-                     'myu_oxygen': np.float64(8.551814081969193e-16),
-                     'myu_waste': np.float64(4.953849454424212), 
-                     'k_m_m': 0.2, 'k_m_o': 0.2, 'k_m_i': np.float64(0.18080728982975705),
-                     'yield_aerobic': np.float64(0.457824547380252), 
-                     'myu_fixed_costs': np.float64(0.05565625181479293), 
-                     'myu_activity_costs': np.float64(0.06882405336439258)}
+# name = 'jojo_april'
+
+# time_exp_jojo,normed_datapoints_jojo = helper.get_real_data(name)
+
+
+# jojo_best_param = {'M_0': 20, 
+#                      'OXY_0': 0.21, 
+#                      'ORGANOID_VOLUME': 2.5446900494077325e-07, 
+#                      'CELLDENSITY': 482000000000.0, 
+#                      'myu_glucose': 2e-16,
+#                      'myu_oxygen': np.float64(8.551814081969193e-16),
+#                      'myu_waste': np.float64(4.953849454424212), 
+#                      'k_m_m': 0.2, 'k_m_o': 0.2, 'k_m_i': np.float64(0.18080728982975705),
+#                      'yield_aerobic': np.float64(0.457824547380252), 
+#                      'myu_fixed_costs': np.float64(0.05565625181479293), 
+#                      'myu_activity_costs': np.float64(0.06882405336439258)}
 
 
 
-# 1. Run your mechanistic model with best-fit params
-atp_model_jojo,M,OXY,W,params = ctb.run_organoid_gp_red_param(steps, dt, Volume, jojo_best_param)
-# Train GP discrepancy only at experimental observation points
-time_exp_col = time_exp_jojo.reshape(-1, 1)
-print(time_exp_col.shape)
+# # 1. Run your mechanistic model with best-fit params
+# atp_model_jojo,M,OXY,W,params = ctb.run_organoid_gp_red_param(steps, dt, Volume, jojo_best_param)
+# # Train GP discrepancy only at experimental observation points
+# time_exp_col = time_exp_jojo.reshape(-1, 1)
+# print(time_exp_col.shape)
 
-# Residuals at actual data points (not interpolated)
-atp_model_at_obs = np.interp(time_exp_jojo, time_sim_1d, atp_model_jojo)
-residuals_at_obs = normed_datapoints_jojo - atp_model_at_obs
+# # Residuals at actual data points (not interpolated)
+# atp_model_at_obs = np.interp(time_exp_jojo, time_sim_1d, atp_model_jojo)
+# residuals_at_obs = normed_datapoints_jojo - atp_model_at_obs
 
-mean, std = gp.predict(time_sim,return_std=True)
+# mean, std = gp.predict(time_sim,return_std=True)
 
-plt.figure()
-plt.plot(residuals_at_obs)
-plt.title('Residual')
-plt.show()
-plt.close()
-
-# plt.plot(mean)
-plt.figure()
-plt.plot(atp_model_jojo,color= 'red')
-plt.scatter(time_exp_jojo,normed_datapoints_jojo)
-plt.plot(time_sim.squeeze(),atp_model_jojo+mean)
-
-plt.fill_between(time_sim.squeeze(),atp_model_jojo + mean + std,atp_model_jojo + mean - std,color= 'lightblue',alpha =0.5)
-plt.show()
+# plt.figure()
+# plt.plot(residuals_at_obs)
+# plt.title('Residual')
+# plt.show()
 # plt.close()
+
+# # plt.plot(mean)
+# plt.figure()
+# plt.plot(atp_model_jojo,color= 'red')
+# plt.scatter(time_exp_jojo,normed_datapoints_jojo)
+# plt.plot(time_sim.squeeze(),atp_model_jojo+mean)
+
+# plt.fill_between(time_sim.squeeze(),atp_model_jojo + mean + std,atp_model_jojo + mean - std,color= 'lightblue',alpha =0.5)
+# plt.show()
+# # plt.close()
 

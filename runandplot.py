@@ -23,7 +23,3 @@ startpoint = 60
 endpoint = 320
 
 gp1run_sim.run_and_plot(name,steps,dt,total_time,Volume,jojo_best_param,)
-
-
-
-
