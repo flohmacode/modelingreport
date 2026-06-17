@@ -135,7 +135,7 @@ def run_bayes_linear(steps,dt,Volume_L):
     # we scale them by the amount of volume since in the simulation the should represent the effect on the concentration 
     # this effect will be smaller if volume is big
     #myu_m = base_myu_m*60 / Volume_ml *1e-3
-    myu_m = myu_glucose *CELLDENSITY* (X[0] / Volume_L) * 60
+    myu_m = myu_glucose *CELLDENSITY* (X[0] / Volume_L) * 60 #*60 to convert to minutes
     myu_o = myu_oxygen *CELLDENSITY* (X[0] / Volume_L) * 60
     myu_w = myu_waste*myu_m
 
@@ -161,7 +161,7 @@ def run_bayes_linear(steps,dt,Volume_L):
         M_ratio = M[t-1] / (Km_m_bio+ M[t-1])       #Michealis- Menten Curve
         OXY_ratio = OXY[t-1] / (Km_o_bio+OXY[t-1])
 
-        aerobic = M_ratio * OXY_ratio * (1-inhibition(W[t-1])) * (1-inhibition(ATP_p[t-1]))
+        aerobic = M_ratio * OXY_ratio * (1-inhibition(W[t-1])) * (1-inhibition(ATP_p[t-1],0.2))
 
         prod = (aerobic * yield_aerobic) 
         cost = (myu_fixed_cost)#+ myu_activity_cost * W[t-1])
@@ -214,6 +214,8 @@ def run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_
 
     time_exp,normed_datapoints= helper.get_real_data(name)
 
+    time_exp1,ip_data = helper.get_inorganic_phosphate(name)
+
     if name == 'leupold_feb_integral' or name == 'leupold_feb':
         normed_datapoints = normed_datapoints[0:39]
 
@@ -261,6 +263,7 @@ def run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_
 
     # 4. Waste Plot
     axs[1, 1].plot(time_axis, W, color="red", linestyle='--', label="Waste (Best fit)")
+    axs[1, 1].scatter(time_exp,ip_data,label = 'real data')
     axs[1, 1].fill_between(time_axis,W_low, W_high, alpha = 0.4,label = "Waste HDI Band")
     axs[1, 1].set_ylabel("Accumulation")
     axs[1, 1].set_xlabel("Time (min)")

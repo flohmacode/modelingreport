@@ -200,7 +200,7 @@ def bayes_prior():
     #km_o
     km_o_d = stats.norm(loc= 0.2,scale = 0.02)
     #km_inhibition
-    km_w_d = stats.norm(loc= 0.2,scale = 0.02)
+    km_w_d = stats.truncnorm(0,1,loc= 0.2,scale = 0.2)
 
 
     #yield
@@ -208,12 +208,10 @@ def bayes_prior():
     #aerobic_yield = stats.beta(a=3, b=2)
     #myu_fixed_cost
     fixed_cost = 0.07
-    myu_fixed_costs_d= stats.norm(loc =fixed_cost,scale = fixed_cost*0.2)
-    #myu_activity_cost
-    activity_cost = 0.07
-    myu_activity_costs = stats.norm(loc =fixed_cost,scale = fixed_cost*0.2)
+    myu_fixed_costs_d= stats.norm(loc =fixed_cost,scale = fixed_cost*0.5)
 
 
+    myu_activity_costs = stats.norm(0,0)
     return {"M_0":medium_d,
             "OXY_0":oxygen_d,
             "ORGANOID_VOLUME":total_organoid_volume,

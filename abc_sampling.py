@@ -18,6 +18,12 @@ def run_abc(name,steps,dt,Volume_L,model,target_samples = 10):
     time_exp,normed_datapoints = helper.get_real_data(name)
     time_sim = np.arange(steps)
     atp_real_interp = np.interp(time_sim,time_exp,normed_datapoints)
+
+
+    time_exp,datapoints_ip = helper.get_inorganic_phosphate(name)
+    ip_real_interp = np.interp(time_sim,time_exp,datapoints_ip)
+
+
     startpoint = 60
     endpoint = 320
 
@@ -54,10 +60,12 @@ def run_abc(name,steps,dt,Volume_L,model,target_samples = 10):
         ATP_p,M,OXY,W,parameter = bayes_func(steps,dt,Volume_L)
         distance = helper.mse(ATP_p[startpoint:endpoint],atp_real_interp[startpoint:endpoint])
 
-        distance_oxy = helper.mse(OXY[300],0.14)
-        print(distance_oxy)
+        distance_ip = helper.mse(W[startpoint:endpoint],ip_real_interp[startpoint:endpoint])
 
-        if distance<0.15 and distance_oxy <0.03:
+
+        if distance<0.15 and distance_ip <0.15:
+            print('here')
+
             accepted_samples.append(parameter)
             if distance<old_distance:
                 old_distance = distance

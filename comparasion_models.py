@@ -1,4 +1,3 @@
-
 import numpy as np
 from abc_sampling import run_abc
 import models.organoid_sim_linear as mosl
@@ -15,7 +14,7 @@ total_time =700 #min
 steps = int(total_time/dt)
 Volume = 7.0  * 1e-6
 
-name = 'jojo_april'
+name = 'leupold_feb'
 model = ['waste','linear','atp_cost']
 
 accepted_parametes = np.empty(0)
@@ -26,7 +25,7 @@ for i in model:
     #     mosw.run_and_plot_waste(name,steps,dt,total_time,Volume,best_parameter)
 
     if i == 'linear':
-        accepted_parameters,best_parameter,rmse_best_param,count = run_abc(name,steps,dt,Volume,i,target_samples=100)
+        accepted_parameters,best_parameter,rmse_best_param,count = run_abc(name,steps,dt,Volume,i,target_samples=1000)
 
         print('acceptance_rate',len(accepted_parameters)/count)
         mosl.run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_parameters)

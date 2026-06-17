@@ -11,6 +11,18 @@ def get_real_data(name):
     time_exp = 60 + np.arange(len(normed_datapoints)) * 8
     return time_exp,normed_datapoints
 
+def get_inorganic_phosphate(name):
+    datapoints =np.load(f'./processed_data/{name}/Inorganic_Phosphate.npy')
+    normed_datapoints = datapoints/np.max(datapoints)
+
+    normed_datapoints = normed_datapoints - normed_datapoints[0]
+
+
+    #timeaxis_exp = np.load('./processed_data/time_axis.npy')
+    
+    time_exp = 60 + np.arange(len(normed_datapoints)) * 8
+    return time_exp,normed_datapoints
+
 
 def sim_rmse(simcurve,datapoints,time_exp):
     simvalues = np.array([simcurve[t] for t in time_exp])
@@ -22,6 +34,8 @@ def mse(ATP_sim,ATP_real):
 
 import numpy as np
 from scipy import stats
+
+
 
 def rbf_kernel(t1, t2, lengthscale, sigma_sq):
     """Calculates the Squared Exponential covariance matrix."""
