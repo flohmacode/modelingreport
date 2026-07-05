@@ -1,5 +1,5 @@
 import numpy as np
-from abc_sampling import run_abc
+from abc_sampling import run_abc 
 import models.organoid_sim_linear as mosl
 import models.organoid_sim_waste as mosw
 import models.organoid_sim_atp as mosatp
@@ -14,25 +14,20 @@ total_time =700 #min
 steps = int(total_time/dt)
 Volume = 7.0  * 1e-6
 
-name = 'leupold_feb'
-model = ['waste','linear','atp_cost']
+name  = 'jojo_april'
+model = 'linear' # ['waste','linear','atp_cost']'
 
 accepted_parametes = np.empty(0)
 
-for i in model:
-    # if i == 'waste':
-    #     accepted_parameters,best_parameter,rmse_best_param = run_abc(name,steps,dt,Volume,i,target_samples=100)
-    #     mosw.run_and_plot_waste(name,steps,dt,total_time,Volume,best_parameter)
 
-    if i == 'linear':
-        accepted_parameters,best_parameter,rmse_best_param,count = run_abc(name,steps,dt,Volume,i,target_samples=1000)
 
-        print('acceptance_rate',len(accepted_parameters)/count)
-        mosl.run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_parameters)
+accepted_parameters,best_parameter,rmse_best_param,count = run_abc(name,steps,dt,Volume,model,target_samples=500)
 
-    # if i == 'atp_cost':
-    #     accepted_parameters,best_parameter,rmse_best_param = run_abc(name,steps,dt,Volume,i,target_samples=100)
-    #     mosatp.run_and_plot_atpcost(name,steps,dt,total_time,Volume,best_parameter)
+print('acceptance_rate',len(accepted_parameters)/count)
+mosl.run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_parameters,rmse_best_param)
+
+np.save(f'./parameters/{name}_{model}_best_parameter',best_parameter)
+np.save(f'./parameters/{name}_{model}_accepted_parameter',accepted_parameters)
 
 
 #evaluation
@@ -41,9 +36,11 @@ p = ctb.bayes_prior()
 # Convert list of dicts to a DataFrame
 df = pd.DataFrame(accepted_parameters)
 
-#np.save(f'./parameters/{name}_{model}',best_parameter)
+# np.save(f'./parameters/{name}_{model}_best_parameter',best_parameter)
+# np.save(f'./parameters/{name}_{model}_accepted_parameter',accepted_parameters)
 
-for key in best_parameter.keys():
+inter = ['myu_oxygen', 'yield_aerobic', 'k_m_i','myu_fixed_costs']
+for key in inter:
     # 1. Academic Configuration
     # 'paper' context sets font sizes appropriate for documents
     # 'whitegrid' makes the chart easier to read
@@ -68,4 +65,4 @@ for key in best_parameter.keys():
     ax.set_ylabel("Density", fontsize=14)
     ax.legend(frameon=True, fontsize=12)
     #plt.savefig(f'./figs/abc_oxyexp/{name}/{key}_{model[1]}')
-    plt.show()
+    #plt.show()

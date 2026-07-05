@@ -9,6 +9,8 @@ import models.organoid_sim_waste as mosw
 import models.organoid_sim_linear as mosl
 import models.organoid_sim_atp as mosatp
 
+
+
 def sse(ATP_sim,ATP_real):
     distance = np.sum((ATP_sim-ATP_real)**2)
     return distance
@@ -64,7 +66,7 @@ def run_abc(name,steps,dt,Volume_L,model,target_samples = 10):
 
 
         if distance<0.15 and distance_ip <0.15:
-            print('here')
+
 
             accepted_samples.append(parameter)
             if distance<old_distance:
@@ -81,3 +83,68 @@ def run_abc(name,steps,dt,Volume_L,model,target_samples = 10):
         np.save(f'./parameters/{name}_{model}',best_parameter)
 
     return accepted_samples,best_parameter,rmse_best_param,cnt
+
+# def run_abc_mcmc(name, steps, dt, Volume_L, model, n_samples=100, burnin=200):
+#     time_exp, normed_datapoints = helper.get_real_data(name)
+#     time_sim = np.arange(steps)
+#     atp_real_interp = np.interp(time_sim, time_exp, normed_datapoints)
+#     time_exp, datapoints_ip = helper.get_inorganic_phosphate(name)
+#     ip_real_interp = np.interp(time_sim, time_exp, datapoints_ip)
+
+#     startpoint, endpoint = 60, 320
+
+#     modelmap = {
+#         'waste':    mosw.run_bayes_reduced_parameterset_waste,
+#         'linear':   mosl.run_bayes_linear,
+#         'atp_cost': mosatp.run_bayes_atpcost,
+#     }
+#     bayes_func = modelmap[model]
+
+#     # find valid starting point
+#     print("Finding starting point...")
+#     while True:
+#         ATP_p, M, OXY, W, current_params = bayes_func(steps, dt, Volume_L)
+#         d_atp = helper.mse(ATP_p[startpoint:endpoint], atp_real_interp[startpoint:endpoint])
+#         d_ip  = helper.mse(W[startpoint:endpoint], ip_real_interp[startpoint:endpoint])
+#         if d_atp < 0.15 and d_ip < 0.1:
+#             break
+
+#     accepted = []
+#     n_accepted = 0
+#     n_total = 0
+#     steps_since_move = 0
+#     exploration_prob = 0.1
+
+#     for i in range(n_samples + burnin):
+#         if np.random.uniform() < exploration_prob:
+#             # explore: jump somewhere random from prior
+#             ATP_p, M, OXY, W, proposed = mosl.organoid_sim_spec_params_linear(steps, dt, Volume_L,params=p)
+#         else:
+#             # exploit: random walk from current position
+#             proposed = {
+#                 k: v + np.random.normal(0, 0.05 * abs(v) + 1e-6)
+#                 for k, v in current_params.items()
+#             }
+#             ATP_p, M, OXY, W, _ = bayes_func(steps, dt, Volume_L, params=proposed)
+
+#         d_atp = helper.mse(ATP_p[startpoint:endpoint], atp_real_interp[startpoint:endpoint])
+#         d_ip  = helper.mse(W[startpoint:endpoint], ip_real_interp[startpoint:endpoint])
+#         n_total += 1
+
+#         if d_atp < 0.15 and d_ip < 0.1:
+#             current_params = proposed
+#             n_accepted += 1
+#             steps_since_move = 0
+#         else:
+#             steps_since_move += 1
+
+#         # adapt exploration prob if chain is stuck
+#         exploration_prob = min(0.5, 0.05 + steps_since_move * 0.01)
+
+#         if i >= burnin:
+#             accepted.append(current_params)
+
+#     print(f"Acceptance rate: {n_accepted/n_total:.2%}")
+#     return accepted
+
+

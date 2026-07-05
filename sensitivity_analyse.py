@@ -28,8 +28,6 @@ problem = {
                 [0.04, 0.1]]        # myu_activity_costs
 }
 
-
-
 # problem1 = {
 #     'num_vars': 13,
 #     'names': ['M_0', 'OXY_0', 'ORGANOID_VOLUME',
@@ -51,14 +49,10 @@ problem = {
 #                 [0.04, 0.1]]        # myu_activity_costs
 # }
 
-
-
-
 dt = 1 #min
 total_time =700#min
 steps = int(total_time/dt)
 Volume = 7.0  * 1e-6
-
 
 # Generate samples (~1000-10000 model runs needed)
 param_values = saltelli.sample(problem, N=512)

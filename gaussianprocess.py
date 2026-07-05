@@ -81,7 +81,7 @@ gp.fit(time_exp_col, residuals_at_obs)
 
 
 time_sim = time_sim_1d[:,None]
-print(time_sim.shape)
+
 mean, std = gp.predict(time_sim,return_std=True)
 
 plt.figure()

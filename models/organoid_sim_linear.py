@@ -193,7 +193,7 @@ def eval_accepted_parameters(steps,dt,Volume,accepted_parameters):
         trajectories['W'][key,:] = W
     return trajectories
 
-def run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_parameters,constraint = False):
+def run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_parameters,rmse_best_param= 9999,constraint = False):
 
     
     ATP_p,M,OXY,W = organoid_sim_spec_params_linear(steps,dt,Volume,best_parameter)
@@ -227,7 +227,7 @@ def run_and_plot_linear(name,steps,dt,total_time,Volume,best_parameter,accepted_
     fig.suptitle("Organoid Biological Simulation", fontsize=16)
 
     # 1. ATP Plot (The MRS Peak Scale)
-    axs[0, 0].plot(time_axis, ATP_p, color="green", label="ATP (Best fit)")
+    axs[0, 0].plot(time_axis, ATP_p, color="green", label=f"ATP (Best fit-RMSE: {rmse_best_param:.2f})")
     axs[0, 0].plot(time_axis, ATP_p_mean, color="C0", label="ATP mean")
     axs[0, 0].fill_between(time_axis, ATP_p_low,ATP_p_high,alpha = 0.4,label = 'ATP HDI Band')
     axs[0, 0].scatter(time_exp,normed_datapoints,label = 'real data')
